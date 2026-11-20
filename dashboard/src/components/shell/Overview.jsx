@@ -11,7 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from './States'
  * Every number here comes from the Traccar data the app already loads. Until the
  * first position read has completed (`live`), the fleet counts are not known, so
  * they say "unavailable" rather than a zero that would look like a quiet fleet.
- * The scrap figures are placeholders for the same reason: they have no source.
+ * The scrap figures are read from the scrap service; a dash means it could not be read.
  */
 export default function Overview({ t, lang, devices, trucks, counts, online, alerts, live, loading, err, onRetry }) {
   const na = t('unavailable')

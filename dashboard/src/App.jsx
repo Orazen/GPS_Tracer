@@ -16,8 +16,9 @@ import { ago } from './api/traccar'
 import AppNav from './components/shell/AppNav'
 import PageHeader from './components/shell/PageHeader'
 import Overview from './components/shell/Overview'
-import { NotYetAvailable } from './components/shell/States'
 import ScrapScreen from './components/scrap/ScrapScreen'
+import InventoryScreen from './components/scrap/InventoryScreen'
+import SalesScreen from './components/scrap/SalesScreen'
 import { sectionOf, screenLabel, visibleSections } from './components/shell/sections'
 
 const DEFAULTS = {
@@ -324,17 +325,9 @@ export default function App({ user, onLogout }) {
                   onRetry={reloadDevices}
                 />
               )}
-              {view === 'scrap' && <ScrapScreen t={t} />}
-              {view === 'inventory' && (
-                <div className="pad">
-                  <NotYetAvailable t={t} title={t('inventory')} body={t('inventoryBody')} />
-                </div>
-              )}
-              {view === 'sales' && (
-                <div className="pad">
-                  <NotYetAvailable t={t} title={t('sales')} body={t('salesBody')} />
-                </div>
-              )}
+              {view === 'scrap' && <ScrapScreen t={t} lang={lang} user={user} devices={devices} />}
+              {view === 'inventory' && <InventoryScreen t={t} lang={lang} user={user} />}
+              {view === 'sales' && <SalesScreen t={t} lang={lang} user={user} />}
               {view === 'history' && (
                 <TrailHistory
                   truck={selected}

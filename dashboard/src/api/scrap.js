@@ -252,6 +252,12 @@ export const scrap = {
     create: (body, key) => write('/orders', { body, key, idempotent: true }),
     /** @param {string} orderNumber */
     get: (orderNumber) => request('GET', `/orders/${enc(orderNumber)}`),
+    /**
+     * Does not honour Idempotency-Key; setting a status to its current value is a no-op.
+     * @param {string} orderNumber
+     * @param {string} status
+     */
+    setStatus: (orderNumber, status) => write(`/orders/${enc(orderNumber)}/status`, { params: { status } }),
   },
 
   deliveries: {
