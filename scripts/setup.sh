@@ -216,6 +216,20 @@ else
   ok "TACHO_API_TOKEN is already set"
 fi
 
+# Same for the scrap service. Without this a fresh install would run the scrap
+# API with the literal placeholder from .env.example as its service token.
+if grep -qE '^SCRAP_API_TOKEN=(CHANGE_ME)?$' "$ENV_FILE" || ! grep -q '^SCRAP_API_TOKEN=' "$ENV_FILE"; then
+  SCRAP_API_TOKEN="$(random_secret 32)"
+  # An .env made before the scrap service existed has no such line to replace.
+  grep -q '^SCRAP_API_TOKEN=' "$ENV_FILE" || printf 'SCRAP_API_TOKEN=\n' >> "$ENV_FILE"
+  set_key "$ENV_FILE" SCRAP_API_TOKEN "$SCRAP_API_TOKEN"
+  export SCRAP_API_TOKEN
+  ok "generated SCRAP_API_TOKEN (32 bytes, base64) — the scrap API refuses to start without it"
+  generated="yes"
+else
+  ok "SCRAP_API_TOKEN is already set"
+fi
+
 ADMIN_EMAIL_NEW=""
 is_placeholder() { [ -z "$1" ] || grep -q 'CHANGE_ME' <<<"$1"; }
 

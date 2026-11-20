@@ -152,6 +152,7 @@ jobs:
           POSTGRES_USER=traccar
           POSTGRES_PASSWORD=ci-only-not-a-secret
           TACHO_API_TOKEN=ci-only-not-a-secret
+          SCRAP_API_TOKEN=ci-only-not-a-secret
           ADMIN_EMAIL=ci@example.invalid
           ADMIN_PASSWORD=ci-only-not-a-secret
           ENV
