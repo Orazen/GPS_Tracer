@@ -61,7 +61,11 @@ class EngineHookController extends Controller
                 'satellites' => $a['sat'] ?? null,
             ] + Telemetry::from($a);
         }
-        $device->update($changes);
+        // A tracker that was offline sends hours of history at once, so skip writes that change nothing worth showing.
+        if (count($changes) === 1 && $device->last_seen_at?->gt(now()->subSeconds(20))) {
+            return response()->noContent();
+        }
+        $device->forceFill($changes)->save();
         if (isset($changes['last_fix'])) {
             Alerts::watch($device, $at, $changes['last_fix'], $places);
         }

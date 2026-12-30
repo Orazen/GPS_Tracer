@@ -31,8 +31,11 @@ class Alerts
         if ($rules['after_hours'] && $fix['speed'] >= Device::MOVING_KMH && self::closed($at, $rules) && ! self::recent($device, 'afterHours', $at)) {
             self::raise($device, 'afterHours', 'Moved outside working hours', $at, $fix, $places);
         }
+        if (! $rules['idle_minutes']) {
+            return;
+        }
         $key = 'idle:'.$device->id;
-        if (! $rules['idle_minutes'] || $fix['speed'] >= Device::MOVING_KMH || ! $fix['ignition']) {
+        if ($fix['speed'] >= Device::MOVING_KMH || ! $fix['ignition']) {
             Cache::forget($key);
         } else {
             $since = Cache::get($key);

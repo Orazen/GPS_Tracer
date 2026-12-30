@@ -1,7 +1,9 @@
 {
 	admin off
 	auto_https off
-	frankenphp
+	frankenphp {
+		num_threads 16
+	}
 	servers {
 		trusted_proxies static private_ranges
 	}

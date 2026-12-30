@@ -166,7 +166,7 @@ class TrackerSignal
             'speed' => round($p['speed'] / Engine::KMH_PER_KNOT, 2), 'bearing' => (int) $p['course'],
             'ignition' => $p['ignition'] ? 'true' : 'false', 'batt' => 82,
         ]);
-        \Illuminate\Support\Facades\Http::connectTimeout(3)->timeout(5)->get($url)->throw();
+        \Illuminate\Support\Facades\Http::connectTimeout(3)->timeout(10)->retry(3, 1000)->get($url)->throw();
     }
 
     private static function nmea(float $value, int $digits, string $positive, string $negative): string

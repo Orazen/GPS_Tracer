@@ -49,9 +49,6 @@ class DemoDrive extends Command
         foreach ($trucks as [$signal, $plan, $device]) {
             $from = max($now - 3600 * (int) $this->option('hours'), ($device->fixed_at?->timestamp ?? 0) + 5);
             $until = $plan[5] ? $now - 3 * 3600 : $now;
-            if ($plan[5] && $device->fixed_at) {
-                continue;
-            }
             $points = [];
             for ($t = $from; $t < $until; $t += 60) {
                 $p = $this->at($plan, $t);
@@ -59,7 +56,10 @@ class DemoDrive extends Command
                     $points[] = $p;
                 }
             }
-            $this->try(fn () => $signal->sendMany($points));
+            foreach (array_chunk($points, 100) as $part) {
+                $this->try(fn () => $signal->sendMany($part));
+                usleep(300_000); // leave room for people using the app
+            }
             $this->line($device->identifier.': '.count($points).' past points sent');
         }
         if ($this->option('once')) {
