@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { api, useApi, type LiveVehicle, type Session } from './api'
 import { Form, Loading, Modal, SessionContext } from './ui'
+import { InstallButton, OfflineBar } from './install'
 import SignIn from './pages/SignIn'
 
 const Overview = lazy(() => import('./pages/Overview'))
@@ -71,6 +72,7 @@ export default function App() {
   if (!session) return <p className="grid h-full place-items-center p-6">{error || 'Loading…'}</p>
   return (
     <SessionContext value={{ session, refresh }}>
+      <OfflineBar />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/track/:token" element={<Track />} />
@@ -109,6 +111,7 @@ function Workspace({ session, refresh }: { session: Session; refresh: () => Prom
         </div>)}
         <div className="mt-auto border-t border-white/25 pt-3">
           <p className="px-3 font-semibold">{user.company.name}</p><p className="px-3 pb-2 text-sm text-white/85">{user.name}</p>
+          <InstallButton className={`${item} h-10 w-full hover:bg-sign-deep`} />
           {!user.company.is_demo && <button onClick={() => setChanging(true)} className={`${item} h-10 w-full hover:bg-sign-deep`}><KeyRound size={18} />Change password</button>}
           <button onClick={signOut} className={`${item} h-10 w-full hover:bg-sign-deep`}><LogOut size={18} />Sign out</button>
         </div>
@@ -148,14 +151,15 @@ function Workspace({ session, refresh }: { session: Session; refresh: () => Prom
       {changing && <Modal title="Change password" onClose={() => setChanging(false)}><Form submit="Change password" onSubmit={async (v) => { await api('password', 'PUT', v); setChanging(false) }} fields={[{ name: 'current', label: 'Current password', type: 'password', required: true, autoComplete: 'current-password' }, { name: 'password', label: 'New password', type: 'password', required: true, help: 'At least 10 characters. Other computers and phones are signed out.', autoComplete: 'new-password' }]} /></Modal>}
       {more && (
         <div className="fixed inset-0 z-20 bg-ink/40 md:hidden" onClick={() => setMore(false)}>
-          <div className="absolute inset-x-0 bottom-16 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-t-2xl bg-white p-3">
+          <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-t-2xl bg-white p-3">
             {groups.map(([title, items]) => <div key={title} className="mb-1"><h2 className="px-3 pt-2 text-sm text-muted">{title || 'Tracking'}</h2><div className="grid grid-cols-2 gap-x-1">{items.filter(([to]) => !THUMB.some((t) => t[0] === to)).map(([to, label, Icon]) => <NavLink key={to} to={to} className={({ isActive }) => `${item} h-11 ${isActive ? 'bg-sign-tint text-sign' : ''}`}><Icon size={19} />{label}</NavLink>)}</div></div>)}
+            <div onClick={(e) => e.stopPropagation()}><InstallButton size={19} className={`${item} h-12`} /></div>
             {!user.company.is_demo && <button onClick={() => { setMore(false); setChanging(true) }} className={`${item} h-12`}><KeyRound size={19} />Change password</button>}
             <button onClick={signOut} className={`${item} h-12`}><LogOut size={19} />Sign out</button>
           </div>
         </div>
       )}
-      <nav aria-label="Main" className="z-30 grid h-16 shrink-0 grid-cols-5 bg-sign text-white md:hidden">
+      <nav aria-label="Main" className="z-30 grid h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 grid-cols-5 bg-sign pb-[env(safe-area-inset-bottom)] text-white md:hidden">
         {THUMB.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `nav-item relative flex flex-col items-center justify-center gap-1 text-xs font-semibold ${isActive ? 'bg-sign-deep' : ''}`}><Icon size={20} />{label}{to === '/alerts' && unread > 0 && <span className="absolute right-[22%] top-2 size-2.5 rounded-full border-2 border-sign bg-white" />}</NavLink>
         ))}

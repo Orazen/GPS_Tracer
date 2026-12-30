@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api'
 import { Logo } from '../App'
+import { InstallButton } from '../install'
 import { Button, Form, Problem, useSession } from '../ui'
 
 export default function SignIn() {
@@ -36,6 +37,7 @@ export default function SignIn() {
                 { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' }, { name: 'password', label: 'Password', type: 'password', required: true, help: 'At least 10 characters.', autoComplete: 'new-password' }]} />
             : <Form key="in" submit="Sign in" onSubmit={(v) => enter('login', v)} fields={[
                 { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' }, { name: 'password', label: 'Password', type: 'password', required: true, autoComplete: 'current-password' }]} />}
+          <InstallButton className="mt-6 flex h-11 items-center gap-2 font-semibold text-sign underline underline-offset-2" />
           {app.registration && <p className="mt-6">{creating ? 'Already have an account?' : 'New here?'} <button className="font-semibold text-sign underline underline-offset-2" onClick={() => setCreating(!creating)}>{creating ? 'Sign in' : 'Create your company'}</button></p>}
         </div>
       </div>

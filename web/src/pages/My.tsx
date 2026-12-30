@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api, date, dateTime, time, useApi } from '../api'
 import { VehicleArt } from '../art'
 import { Button, Form, Loading, Modal, Plate, Problem } from '../ui'
+import { InstallButton } from '../install'
 
 type Job = { id: number; reference: string; customer: string; cargo: string | null; pickup: string; pickup_lat: number; pickup_lon: number; dropoff: string; dropoff_lat: number; dropoff_lon: number; status: string; due_at: string | null; delivered_at: string | null; received_by: string | null; vehicle: { name: string; plate: string | null } | null }
 type Data = { vehicle: { name: string; plate: string | null; type: string; colour: string | null } | null; shipments: Job[] }
@@ -17,7 +18,7 @@ export default function My({ name, company, onSignOut }: { name: string; company
   const open = data?.shipments.filter((j) => j.status !== 'delivered') ?? [], past = data?.shipments.filter((j) => j.status === 'delivered') ?? []
   return (
     <div className="h-full overflow-y-auto">
-      <header className="flex items-center justify-between bg-sign px-4 py-3 text-white"><p><strong className="block">{name}</strong><span className="text-sm text-white/85">{company}</span></p><button onClick={onSignOut} className="flex h-11 items-center gap-2 rounded-lg px-3 font-semibold hover:bg-sign-deep"><LogOut size={18} />Sign out</button></header>
+      <header className="flex items-center justify-between bg-sign px-4 py-3 text-white"><p><strong className="block">{name}</strong><span className="text-sm text-white/85">{company}</span></p><div className="flex"><InstallButton className="flex h-11 items-center gap-2 rounded-lg px-3 font-semibold hover:bg-sign-deep" /><button onClick={onSignOut} className="flex h-11 items-center gap-2 rounded-lg px-3 font-semibold hover:bg-sign-deep"><LogOut size={18} />Sign out</button></div></header>
       <main className="mx-auto max-w-xl px-4 py-5">
         <Problem>{error || problem}</Problem>
         {!data && !error && <Loading />}
