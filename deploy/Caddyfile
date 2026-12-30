@@ -1,0 +1,45 @@
+{
+	admin off
+	auto_https off
+	frankenphp
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:8083 {
+	root * /app/public
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Only the GPS engine calls these, from inside the private network. The internet arrives with this header set by the HTTPS proxy.
+	@outsideHook {
+		path /hooks/*
+		header X-Forwarded-For *
+	}
+	respond @outsideHook 404
+
+	# Phones with the Traccar Client app send positions to the plain address, over HTTPS.
+	@phonePost {
+		path /
+		method POST
+	}
+	@phoneGet {
+		path /
+		query id=* lat=*
+	}
+	reverse_proxy @phonePost tracetruck-engine:5055
+	reverse_proxy @phoneGet tracetruck-engine:5055
+
+	@assets path /app/assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	php_server
+}

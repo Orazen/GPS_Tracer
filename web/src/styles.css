@@ -1,0 +1,102 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/overpass';
+@import '@fontsource-variable/overpass-mono';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/* Colours come from Italian road signs: motorway green, parking blue, warning amber, stop red. */
+@theme {
+  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --font-mono: 'Overpass Mono Variable', ui-monospace, monospace;
+  --color-ground: #f2f5f3;
+  --color-ink: #13211a;
+  --color-muted: #55645c;
+  --color-line: #d9e1dc;
+  --color-sign: #005a36;
+  --color-sign-deep: #00432a;
+  --color-sign-tint: #e2f0e9;
+  --color-moving: #00834c;
+  --color-idle: #b36200;
+  --color-stopped: #2458a6;
+  --color-offline: #6d7a73;
+  --color-stop: #bf1029;
+  --color-stop-tint: #fdebed;
+  --color-warn-tint: #fdf2df;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, select, label, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-sign) 55%, white); outline-offset: 2px; }
+  /* Overpass sits high in its line box. */
+  button, .chip { padding-top: 0.12em; }
+}
+
+@layer components {
+  .input { width: 100%; height: 42px; border: 1px solid #b9c6bf; border-radius: 8px; background: white; padding: 2px 12px 0; }
+  .input:focus { outline: 3px solid color-mix(in srgb, var(--color-sign) 30%, white); border-color: var(--color-sign); }
+  .card { background: white; border: 1px solid var(--color-line); border-radius: 12px; }
+  .table-wrap { overflow-x: auto; }
+  table.list { width: 100%; border-collapse: collapse; }
+  table.list th { text-align: left; font-weight: 600; font-size: 13px; color: var(--color-muted); padding: 10px 14px; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+  table.list td { padding: 12px 14px; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
+  table.list tr:last-child td { border-bottom: 0; }
+  table.list .num { text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+@media (max-width: 640px) {
+  table.list, table.list tbody, table.list tr { display: block; }
+  table.list thead { display: none; }
+  table.list tr { padding: 10px 14px; border-bottom: 1px solid var(--color-line); }
+  table.list tr:last-child { border-bottom: 0; }
+  table.list td, table.list td.num { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 4px 0; border: 0; text-align: right; }
+  table.list td:first-child { justify-content: space-between; text-align: left; }
+  table.list td:first-child:has(> span.block) { display: block; }
+  table.list td:empty { display: none; }
+  table.list td:not(:first-child)[data-label]:not([data-label=''])::before { content: attr(data-label); margin-right: auto; color: var(--color-muted); font-size: 14px; font-weight: 400; }
+  table.list td:not(:first-child) > strong + span.block { display: none; }
+  table.list td[data-label='']:not(:first-child) { justify-content: flex-end; }
+}
+
+.truck-marker { cursor: pointer; background: none; border: 0; padding: 0; width: 64px; height: 64px; }
+.truck-marker .body { position: absolute; inset: 0; display: grid; place-items: center; transition: transform 0.9s ease-out; filter: drop-shadow(0 0 1.5px white) drop-shadow(0 1px 3px rgb(0 0 0 / 0.45)); }
+.truck-marker .body svg { transform: scale(var(--truck, 1)); }
+.truck-marker .pulse { position: absolute; inset: 8px; border-radius: 50%; opacity: 0.2; }
+.truck-marker.moving .pulse { animation: pulse 2.2s ease-out infinite; }
+.truck-marker .tag { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 5px; white-space: nowrap; font-family: var(--font-sans); font-size: 12px; font-weight: 700; background: white; border-radius: 6px; padding: 3px 7px 1px; box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); }
+.truck-marker .tag i { width: 8px; height: 8px; border-radius: 50%; margin-top: -2px; }
+.truck-marker:hover .body svg { transform: scale(calc(var(--truck, 1) * 1.15)); }
+.truck-marker .body svg { transition: transform 0.2s; }
+.truck-marker.selected { z-index: 5; }
+.truck-marker.selected .body svg { transform: scale(1.3); }
+.truck-marker.selected .tag { background: var(--color-ink); color: white; top: 70px; }
+.map-spot { width: 16px; height: 16px; border-radius: 50%; background: var(--color-ink); border: 3px solid white; box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); }
+@keyframes pulse { 0% { transform: scale(0.5); opacity: 0.45; } 100% { transform: scale(1.25); opacity: 0; } }
+
+/* Tap points on the vehicle drawing. */
+.hotspot { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); display: grid; place-items: center; padding: 0; }
+.hotspot-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: white; color: var(--color-sign); box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); transition: transform 0.18s, background 0.18s, color 0.18s; }
+.hotspot:hover .hotspot-dot, .hotspot[aria-pressed='true'] .hotspot-dot { background: var(--color-sign); color: white; transform: scale(1.12); }
+.hotspot-tip { position: absolute; bottom: 42px; padding: 4px 8px 2px; border-radius: 6px; background: var(--color-ink); color: white; font-size: 13px; font-weight: 700; white-space: nowrap; opacity: 0; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s; pointer-events: none; }
+.hotspot:hover, .hotspot:focus-visible { z-index: 2; }
+.hotspot:hover .hotspot-tip, .hotspot:focus-visible .hotspot-tip, .hotspot[aria-pressed='true'] .hotspot-tip { opacity: 1; transform: none; }
+
+.dial-fill { transition: stroke-dasharray 0.8s ease-out; }
+.nav-item svg, .tile svg { transition: transform 0.2s ease-out; }
+.nav-item:hover svg, .tile:hover svg { transform: scale(1.18) rotate(-6deg); }
+.pick svg { transition: transform 0.3s ease-out; }
+.pick:hover > span > svg { transform: translateX(4px); }
+.breathing { animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(0.78); } }
+
+.turning { animation: turn 0.9s linear infinite; }
+.road-moving { animation: road 0.7s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes road { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+
+.maplibregl-ctrl-attrib { font-size: 11px; }
+
+@media print { nav, .no-print { display: none !important; } main { overflow: visible !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
