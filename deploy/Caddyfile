@@ -28,7 +28,7 @@
 	}
 	respond @outsideHook 404
 
-	# Phones with the Traccar Client app send positions to the plain address, over HTTPS.
+	# Other phone apps can send positions to the plain address, over HTTPS.
 	@phonePost {
 		path /
 		method POST

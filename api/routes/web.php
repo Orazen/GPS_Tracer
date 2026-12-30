@@ -150,10 +150,23 @@ Route::prefix('api')->group(function () {
     Route::any('{any}', fn () => abort(404))->where('any', '.*');
 });
 
+// Installing from a driver's link makes an app that opens that link again, not the office sign-in.
+Route::get('phone/{device}/{key}/manifest.json', function (string $device, string $key) {
+    $app = json_decode(file_get_contents(public_path('manifest.json')), true);
+    unset($app['shortcuts']);
+
+    return response()->json(['id' => '/phone/'.$device, 'start_url' => "/phone/$device/$key", 'scope' => '/phone/'] + $app)->header('Cache-Control', 'no-cache');
+})->withoutMiddleware('web')->whereNumber('device')->where('key', '[a-f0-9]{32}');
+
 // Everything else is the React app.
 Route::get('/{any?}', function () {
     $index = public_path('app/index.html');
     abort_unless(is_file($index), 503, 'The web app has not been built yet. Run ./start.sh');
 
-    return response(file_get_contents($index))->header('Cache-Control', 'no-cache');
+    $page = file_get_contents($index);
+    if (preg_match('#^phone/\d+/[a-f0-9]{32}$#', request()->path())) {
+        $page = str_replace('href="/manifest.json"', 'href="/'.request()->path().'/manifest.json"', $page);
+    }
+
+    return response($page)->header('Cache-Control', 'no-cache');
 })->where('any', '^(?!app/).*');

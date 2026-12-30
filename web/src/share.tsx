@@ -1,9 +1,10 @@
-import { LocateFixed, LoaderCircle, Navigation, Square, TriangleAlert } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
+import { LocateFixed, LoaderCircle, Moon, Navigation, Square, TriangleAlert } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useParams } from 'react-router'
 import { ago } from './api'
 import { Logo } from './App'
-import { InstallButton } from './install'
+import { InstallCard } from './install'
 import { Button, Loading, useSession } from './ui'
 
 const FleetMap = lazy(() => import('./map'))
@@ -107,6 +108,7 @@ export function SharePanel({ target }: { target: Target }) {
   const s = useSharing()
   const mine = s.target?.id === target.id
   const [, tick] = useState(0)
+  const [dark, setDark] = useState(false)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t) }, [])
   if (!mine) return (
     <div className="card overflow-hidden">
@@ -121,6 +123,7 @@ export function SharePanel({ target }: { target: Target }) {
       </div>
     </div>
   )
+  if (dark) return <DarkScreen onClose={() => setDark(false)} />
   return (
     <div className="card overflow-hidden" aria-live="polite">
       <div className="flex items-center gap-3 border-b border-line p-4">
@@ -132,9 +135,16 @@ export function SharePanel({ target }: { target: Target }) {
         <div className="h-56"><Suspense fallback={<Loading />}><FleetMap label="Where this phone is" vehicles={[{ id: 'phone', name: target.name, type: 'truck', colour: null, lat: s.last.lat, lon: s.last.lon, course: s.last.course ?? 0, speed: s.last.speed, status: s.last.speed >= 5 ? 'moving' : 'stopped' } as never]} fitKey={String(target.id)} /></Suspense></div>
         <dl className="grid grid-cols-2 divide-x divide-line border-t border-line text-center"><div className="p-3"><dt className="text-sm text-muted">Speed</dt><dd className="text-2xl font-extrabold">{s.last.speed} km/h</dd></div><div className="p-3"><dt className="text-sm text-muted">Accuracy</dt><dd className="text-2xl font-extrabold">{s.last.accuracy} m</dd></div></dl>
       </>}
+      <div className="border-t border-line p-4"><Button tone="plain" className="w-full" onClick={() => setDark(true)}><Moon size={18} />Dark screen while driving</Button><p className="mt-2 text-sm text-muted">The screen goes black but sharing continues. Do not press the lock button.</p></div>
       <p className="border-t border-line bg-warn-tint px-4 py-3 text-sm"><strong>Keep TraceTruck open on the screen.</strong> When the phone locks or you open another app, sharing pauses. It continues when you come back.{!s.awake && ' This phone may switch its screen off by itself, so set the screen to stay on.'}</p>
     </div>
   )
+}
+/** Phones stop a web app when the screen locks. A black page keeps it running without a bright screen. */
+function DarkScreen({ onClose }: { onClose: () => void }) {
+  const s = useSharing(), tapped = useRef(0)
+  const tap = () => { const now = Date.now(); if (now - tapped.current < 700) onClose(); tapped.current = now }
+  return createPortal(<button type="button" autoFocus onClick={tap} className="fixed inset-0 z-50 grid touch-manipulation select-none place-items-center bg-black text-center text-[#6f7a74] outline-none"><span><span className="mx-auto mb-3 block size-2.5 rounded-full bg-moving" />{s.phase !== 'on' ? 'Looking for GPS' : s.waiting > 1 ? 'Waiting for internet' : 'Sharing location'}<span className="mt-1 block text-sm">Tap twice to go back</span></span></button>, document.body)
 }
 const Warn = ({ children }: { children: React.ReactNode }) => <p role="alert" className="flex max-w-sm gap-2 rounded-lg bg-warn-tint px-3 py-2 text-left"><TriangleAlert size={18} className="mt-0.5 shrink-0" /><span>{children}</span></p>
 
@@ -149,6 +159,7 @@ export function SharingPill() {
 export default function PhonePage() {
   const { id, key } = useParams()
   const { session } = useSession()
+  const sharing = useSharing().target?.id === Number(id)
   const [info, setInfo] = useState<{ vehicle: string | null; company: string } | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -158,11 +169,13 @@ export default function PhonePage() {
   }, [id, key])
   return (
     <div className="min-h-full">
-      <header className="flex items-center justify-between bg-sign px-4 py-3 text-white"><Logo name={session.app.name} /><InstallButton className="flex h-11 items-center gap-2 rounded-lg px-3 font-semibold hover:bg-sign-deep" /></header>
+      <header className="flex items-center justify-between bg-sign px-4 py-3 text-white"><Logo name={session.app.name} /></header>
       <main className="mx-auto grid max-w-lg gap-4 p-4">
         {error ? <div className="card grid justify-items-center gap-4 p-6 text-center"><p>{error}</p><Button onClick={() => location.reload()}>Try again</Button></div> : !info ? <Loading /> : <>
           <h1 className="text-2xl font-extrabold leading-tight">{info.vehicle ?? 'This phone'}<span className="block text-base font-normal text-muted">{info.company}</span></h1>
+          {!sharing && <InstallCard />}
           <SharePanel target={{ id: Number(id), key: key!, name: info.vehicle ?? 'This phone' }} />
+          {sharing && <InstallCard />}
         </>}
       </main>
     </div>

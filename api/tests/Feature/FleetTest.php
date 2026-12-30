@@ -326,4 +326,15 @@ class FleetTest extends TestCase
         $other = $this->fleet('Trackers')[3];
         $this->postJson('/api/phone/'.$other->id.'/'.\App\Http\Controllers\Api\PhoneController::key($other), ['points' => [$point]])->assertNotFound();
     }
+
+    public function test_an_app_installed_from_a_driver_link_opens_that_link(): void
+    {
+        $path = '/phone/5/'.str_repeat('a', 32);
+        $this->getJson($path.'/manifest.json')->assertOk()->assertJsonPath('start_url', $path)->assertJsonPath('id', '/phone/5')->assertJsonPath('name', 'TraceTruck');
+        $this->get('/phone/5/nonsense/manifest.json')->assertDontSee('start_url');
+        if (is_file(public_path('app/index.html'))) {
+            $this->get($path)->assertOk()->assertSee($path.'/manifest.json', false);
+            $this->get('/live')->assertSee('href="/manifest.json"', false);
+        }
+    }
 }
