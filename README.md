@@ -92,7 +92,7 @@ They cover company separation, roles, the whole flow from arrival to payment, st
 | Part | State |
 |---|---|
 | Decoding Teltonika, GT06, H02, GPS103 and phone messages | Real engine, fed with simulated messages in each format |
-| 2,168 tracker models in the search list | Taken from Traccar's supported list. **None has been tried here on a physical tracker** |
+| 2,161 tracker models in the search list | Taken from Traccar's supported list. **None has been tried here on a physical tracker** |
 | SMS setup messages | Taken from published manuals, not tried on hardware |
 | Demo vehicles, drivers and shipments | Simulated and labelled |
 | Engine data (fuel level, RPM, coolant, load, voltage) | Real decoding of simulated Teltonika messages. Only trackers that read the vehicle computer send it; missing values are named, never invented |
