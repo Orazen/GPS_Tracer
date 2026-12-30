@@ -4,6 +4,7 @@ import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'reac
 import { api, useApi, type LiveVehicle, type Session } from './api'
 import { Form, Loading, Modal, SessionContext } from './ui'
 import { InstallButton, OfflineBar } from './install'
+import { SharingPill } from './share'
 import SignIn from './pages/SignIn'
 
 const Overview = lazy(() => import('./pages/Overview'))
@@ -32,6 +33,7 @@ const Devices = lazy(() => import('./pages/Devices'))
 const Connect = lazy(() => import('./pages/Connect'))
 const Account = lazy(() => import('./pages/Account'))
 const Platform = lazy(() => import('./pages/Platform'))
+const Phone = lazy(() => import('./share'))
 
 export type LiveData = { vehicles: LiveVehicle[]; unread: number; now: string }
 
@@ -73,9 +75,11 @@ export default function App() {
   return (
     <SessionContext value={{ session, refresh }}>
       <OfflineBar />
+      <SharingPill />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/track/:token" element={<Track />} />
+          <Route path="/phone/:id/:key" element={<Phone />} />
           <Route path="*" element={session.user?.role === 'driver' ? <DriverHome session={session} refresh={refresh} /> : session.user ? <Workspace key={session.user.email} session={session} refresh={refresh} /> : <SignIn />} />
         </Routes>
       </Suspense>

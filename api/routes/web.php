@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\ZoneController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\MyController;
 use App\Http\Controllers\Api\OverviewController;
+use App\Http\Controllers\Api\PhoneController;
 use App\Http\Controllers\Api\RecordController;
 use App\Http\Controllers\Api\TachoController;
 use App\Http\Controllers\Api\YardController;
@@ -27,6 +28,12 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('hooks/engine')->withoutMiddleware('web')->group(function () {
     Route::post('positions', [EngineHookController::class, 'position']);
     Route::post('events', [EngineHookController::class, 'event']);
+});
+
+// A phone that shares its position from this app. No session, the key in the link decides. Many phones can sit behind one mobile network address.
+Route::prefix('api/phone/{device}/{key}')->withoutMiddleware('web')->middleware('throttle:600,1')->whereNumber('device')->group(function () {
+    Route::get('/', [PhoneController::class, 'show']);
+    Route::post('/', [PhoneController::class, 'store']);
 });
 
 Route::prefix('api')->group(function () {

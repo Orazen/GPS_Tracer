@@ -43,9 +43,11 @@ Ctrl+C stops everything. On the first run the demo fills in 24 hours of trips, w
 
 ## Track your own phone today
 
-1. Stop TraceTruck and run `./start.sh --lan`.
+1. Open TraceTruck on its server. Phones share their location only with an https address.
 2. Go to **GPS devices**, **Connect a device**, **A phone**.
-3. Install Traccar Client on the phone, scan the code in the app's settings, and turn tracking on.
+3. On that phone, press **Share this phone's location**. For another phone, scan the code; the driver needs no login.
+
+Sharing works while TraceTruck is open on the phone's screen. It pauses when the phone locks or another app opens, because phones stop web apps in the background. Positions collected without internet are sent later.
 
 Trackers with a SIM card need a server on the internet. See [docs/GO-LIVE.md](docs/GO-LIVE.md).
 

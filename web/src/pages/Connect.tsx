@@ -4,12 +4,13 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ago, api, ApiError, useApi, type Device, type Setup, type Vehicle } from '../api'
 import { DevicePicture, KINDS, kindOf, LabelPicture, Wiring, type Kind } from '../devices'
+import { SharePanel } from '../share'
 import { Button, Copy, Field, LinkButton, Loading, Page, Problem, Simulated } from '../ui'
 
 type Model = [name: string, protocol: string, port: number, open: boolean]
 type Connection = { device: Device; setup: Setup; engineUp: boolean }
 
-const PHONE: Model = ['Phone (Traccar Client app)', 'osmand', 5055, true]
+const PHONE: Model = ['Phone', 'osmand', 5055, true]
 const ORDER: Kind[] = ['wired', 'inputs', 'obd', 'battery', 'phone']
 
 export default function Connect() {
@@ -17,8 +18,8 @@ export default function Connect() {
   return id ? <Finish key={id} id={id} /> : <Start />
 }
 
-function Steps({ at }: { at: number }) {
-  return <ol className="mb-6 flex flex-wrap gap-x-6 gap-y-2" aria-label="Progress">{['Pick the device', 'Enter its number', 'Fit it and switch it on'].map((t, i) => (
+function Steps({ at, phone }: { at: number; phone?: boolean }) {
+  return <ol className="mb-6 flex flex-wrap gap-x-6 gap-y-2" aria-label="Progress">{['Pick the device', phone ? 'Choose the vehicle' : 'Enter its number', phone ? 'Share its location' : 'Fit it and switch it on'].map((t, i) => (
     <li key={t} aria-current={i === at ? 'step' : undefined} className={`flex items-center gap-2 ${i === at ? 'font-bold' : 'text-muted'}`}><span className={`grid size-6 place-items-center rounded-full pt-[0.1em] text-sm font-bold ${i < at ? 'bg-moving text-white' : i === at ? 'bg-sign text-white' : 'bg-line text-ink'}`}>{i < at ? <Check size={14} /> : i + 1}</span>{t}</li>
   ))}</ol>
 }
@@ -38,7 +39,7 @@ function Start() {
   }, [models, query])
   const examples = KINDS[kind].examples.map((n) => models?.find((m) => m[0] === n)).filter((m) => !!m)
 
-  if (model) return <Page title="Connect a device"><Steps at={1} /><Details model={model} identifier={known} vehicleId={params.get('vehicle')} onBack={() => setModel(null)} /></Page>
+  if (model) return <Page title="Connect a device"><Steps at={1} phone={model[1] === 'osmand'} /><Details model={model} identifier={known} vehicleId={params.get('vehicle')} onBack={() => setModel(null)} /></Page>
   if (helping) return <Page title="Find my device"><Detect onBack={() => setHelping(false)} onFound={(m, id) => { setKnown(id); setModel(m); setHelping(false) }} /></Page>
   return (
     <Page title="Connect a device">
@@ -113,7 +114,7 @@ function Details({ model, identifier, vehicleId, onBack }: { model: Model; ident
   const phone = model[1] === 'osmand'
   const go = useNavigate()
   const { data: vehicles } = useApi<Vehicle[]>('vehicles')
-  const [values, setValues] = useState({ identifier: phone ? 'phone-' + crypto.getRandomValues(new Uint32Array(1))[0].toString(36) : identifier, vehicle: vehicleId ?? '', newVehicle: '', apn: '', sim: '' })
+  const [values, setValues] = useState({ identifier: phone ? 'phone-' + [...crypto.getRandomValues(new Uint32Array(2))].map((n) => n.toString(36)).join('') : identifier, vehicle: vehicleId ?? '', newVehicle: '', apn: '', sim: '' })
   const [error, setError] = useState<ApiError | null>(null)
   const [busy, setBusy] = useState(false)
   const set = (k: keyof typeof values) => (e: { target: { value: string } }) => setValues({ ...values, [k]: e.target.value })
@@ -136,10 +137,10 @@ function Details({ model, identifier, vehicleId, onBack }: { model: Model; ident
     <form onSubmit={send} className="grid max-w-xl gap-5">
       <div className="card flex items-center gap-4 p-3"><DevicePicture kind={kindOf(model[0], model[1])} model={model[0]} className="w-24 shrink-0" /><p className="grow"><strong className="block text-lg leading-tight">{model[0]}</strong><span className="text-sm text-muted">{KINDS[kindOf(model[0], model[1])].name}</span></p><Button tone="quiet" small onClick={onBack}>Change</Button></div>
       {error && !known && <Problem>{error.message}</Problem>}
-      <Field label={phone ? 'ID for this phone' : 'Tracker ID or IMEI'} error={error?.fields.identifier?.[0]}
-        help={phone ? 'Made up for you. The app will use it to identify itself.' : imeiLooksWrong(values.identifier.trim()) ? 'This does not look like a valid IMEI. Check the digits once more, then continue if they match the label.' : 'Usually the 15-digit IMEI on the label. Some brands print a shorter ID, then use that one.'}>
-        <input className="input font-mono" required value={values.identifier} onChange={set('identifier')} autoComplete="off" inputMode={phone ? undefined : 'text'} />{!phone && !values.identifier && <LabelPicture />}
-      </Field>
+      {!phone && <Field label="Tracker ID or IMEI" error={error?.fields.identifier?.[0]}
+        help={imeiLooksWrong(values.identifier.trim()) ? 'This does not look like a valid IMEI. Check the digits once more, then continue if they match the label.' : 'Usually the 15-digit IMEI on the label. Some brands print a shorter ID, then use that one.'}>
+        <input className="input font-mono" required value={values.identifier} onChange={set('identifier')} autoComplete="off" />{!values.identifier && <LabelPicture />}
+      </Field>}
       {vehicles && (vehicles.length > 0 && <Field label="Vehicle">
         <select className="input" required value={values.vehicle} onChange={set('vehicle')}><option value="">Choose…</option>{vehicles.map((v) => <option key={v.id} value={v.id}>{v.name}{v.device ? ` (replaces ${v.device.model})` : ''}</option>)}<option value="new">Add a new vehicle…</option></select>
       </Field>)}
@@ -179,18 +180,17 @@ function Finish({ id }: { id: string }) {
   const test = async () => { setTesting(true); setProblem(''); try { await api(`devices/${id}/test`, 'POST'); await reload() } catch (e) { setProblem((e as Error).message) } setTesting(false) }
 
   return (
-    <Page title={located ? 'Device connected' : 'Fit it and switch it on'}>
-      <Steps at={located ? 3 : 2} />
-      <div className="mb-5 flex items-center gap-4"><DevicePicture kind={kind} model={d.model} className="w-24 shrink-0" /><p><strong className="block text-lg leading-tight">{d.model} {d.is_simulated && <Simulated />}</strong><span className="font-mono text-sm">{d.identifier}</span>{d.vehicle && <span className="block text-sm text-muted">On {d.vehicle.name}</span>}</p></div>
+    <Page title={located ? 'Device connected' : phone ? 'Share the phone’s location' : 'Fit it and switch it on'}>
+      <Steps at={located ? 3 : 2} phone={phone} />
+      <div className="mb-5 flex items-center gap-4"><DevicePicture kind={kind} model={d.model} className="w-24 shrink-0" /><p><strong className="block text-lg leading-tight">{d.model} {d.is_simulated && <Simulated />}</strong>{!phone && <span className="font-mono text-sm">{d.identifier}</span>}{d.vehicle && <span className="block text-sm text-muted">On {d.vehicle.name}</span>}</p></div>
       <Problem>{problem || error}</Problem>
       <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
-        <section className="order-2 grid min-w-0 content-start gap-4 lg:order-1">
+        <section className={`grid min-w-0 content-start gap-4 lg:order-1 ${phone ? 'order-1' : 'order-2'}`}>
           {!s.open && <Note title={`Port ${s.port} is closed on this server`}>The device cannot reach us yet. Ask whoever runs the server to open it.</Note>}
-          {s.reach === 'hidden' && <Note title="Only this computer can connect right now">{phone
-            ? <>To use a phone on the same Wi-Fi, stop TraceTruck and start it with <code className="font-mono">./start.sh --lan</code>.</>
-            : <>A tracker with a SIM card needs a server on the internet. Until then the messages below show YOUR_SERVER.</>}</Note>}
+          {phone && !s.phone_share!.url.startsWith('https') && <Note title="Only this computer can share right now">Phones share their location only with a secure address. Use TraceTruck on its server for that.</Note>}
+          {s.reach === 'hidden' && !phone && <Note title="Only this computer can connect right now">A tracker with a SIM card needs a server on the internet. Until then the messages below show YOUR_SERVER.</Note>}
           {s.reach === 'lan' && !phone && <Note title="This address works on your Wi-Fi only">A tracker on a mobile network cannot reach {s.host}. It needs a server on the internet.</Note>}
-          {phone ? <PhoneSteps s={s} id={d.identifier} /> : <>
+          {phone ? <PhoneSteps s={s} d={d} /> : <>
             <Part n={1} title="Put the SIM card in"><p>Turn off the SIM’s PIN first: put it in a phone, open the SIM settings and switch the PIN off. Then insert it while the device has no power.</p></Part>
             <Part n={2} title={kind === 'obd' ? 'Plug it in' : kind === 'battery' ? 'Switch it on and place it' : 'Connect the wires'}><Fitting kind={kind} model={d.model} /></Part>
             <Part n={3} title="Tell it where to send">
@@ -210,18 +210,18 @@ function Finish({ id }: { id: string }) {
             </Part>
           </>}
         </section>
-        <aside className="card order-1 h-fit p-5 lg:sticky lg:top-5 lg:order-2" aria-live="polite">
+        <aside className={`card h-fit p-5 lg:sticky lg:top-5 lg:order-2 ${phone ? 'order-2' : 'order-1'}`} aria-live="polite">
           <h2 className="mb-4 text-lg font-bold">Live check</h2>
           <ol className="grid gap-4">
             <Step done={engineUp} title={engineUp ? 'Server is ready' : 'Server is not answering'} text={engineUp ? (phone ? 'Waiting for phones' : `Listening on port ${s.port}`) : 'The GPS engine is down. Tell whoever runs the server.'} />
-            <Step done={heard} title={heard ? 'Device reached us' : 'Waiting for the device'} text={heard ? `Last heard ${ago(d.last_seen_at)}` : 'This updates by itself. It can take a few minutes.'} />
+            <Step done={heard} title={heard ? 'Device reached us' : 'Waiting for the device'} text={heard ? `Last heard ${ago(d.last_seen_at)}` : phone ? 'This updates by itself.' : 'This updates by itself. It can take a few minutes.'} />
             <Step done={located} title={located ? 'Position received' : 'Waiting for a position'} text={located ? `${ago(d.fixed_at)}` : 'Put it where it can see the sky.'} />
           </ol>
           {located && <LinkButton to={d.vehicle ? `/live?vehicle=${d.vehicle.id}` : '/live'} className="mt-5 w-full">See it on the map</LinkButton>}
           {s.can_test && (!located || d.is_simulated) && (
             <div className="mt-5 border-t border-line pt-4"><p className="mb-3 text-sm">No hardware at hand? Send a few simulated messages in this device’s own format. They show up near Milan, marked as simulated.</p><Button tone="plain" small disabled={testing} onClick={test}>{testing ? 'Sending…' : 'Send a test signal'}</Button></div>
           )}
-          {!heard && <details className="mt-5 border-t border-line pt-4"><summary className="font-semibold">Nothing arriving?</summary><ul className="mt-2 grid list-disc gap-1.5 pl-5 text-sm">{phone ? <><li>Check that tracking is switched on in the app.</li><li>Allow location “always” in the phone’s settings.</li><li>Compare the device identifier with the one here.</li></> : <><li>Check that the SIM has data credit and no PIN.</li><li>Compare the number above with the sticker.</li><li>Many devices sleep until the vehicle has power. Turn on the ignition.</li><li>Send the SMS once more and wait for its answer.</li></>}</ul></details>}
+          {!heard && <details className="mt-5 border-t border-line pt-4"><summary className="font-semibold">Nothing arriving?</summary><ul className="mt-2 grid list-disc gap-1.5 pl-5 text-sm">{phone ? <><li>Keep TraceTruck open on the phone’s screen.</li><li>Allow location for this site in the phone’s settings.</li><li>Go outside or near a window.</li></> : <><li>Check that the SIM has data credit and no PIN.</li><li>Compare the number above with the sticker.</li><li>Many devices sleep until the vehicle has power. Turn on the ignition.</li><li>Send the SMS once more and wait for its answer.</li></>}</ul></details>}
         </aside>
       </div>
       <p className="mt-6"><Link to="/devices" className="font-semibold text-sign underline underline-offset-2">All devices</Link></p>
@@ -267,17 +267,21 @@ function Sms({ title, text, number }: { title: string; text: string; number: str
   )
 }
 
-function PhoneSteps({ s, id }: { s: Setup; id: string }) {
-  return (
-    <ol className="grid gap-4">
-      <li className="card p-4"><strong>1. Install Traccar Client on the phone</strong><p className="mt-1">Free, from the makers of the GPS engine. <a className="font-semibold text-sign underline underline-offset-2" href="https://www.traccar.org/client/" target="_blank" rel="noreferrer">Android and iPhone links</a></p></li>
-      <li className="card p-4"><strong>2. Scan this code in the app’s settings</strong>
-        {s.phone_link ? <div className="mt-3 flex flex-wrap items-center gap-5"><div className="rounded-lg border border-line bg-white p-3"><QRCodeSVG value={s.phone_link} size={164} /></div><div><p className="text-muted">Or type them in:</p><p className="mt-2">Server URL<br /><code className="font-mono font-semibold">{s.phone_url}</code></p><p className="mt-2">Device identifier<br /><code className="font-mono font-semibold">{id}</code></p></div></div>
-          : <p className="mt-1">The code appears once phones can reach this server.</p>}
-      </li>
-      <li className="card p-4"><strong>3. Turn on tracking in the app</strong><p className="mt-1">Allow location access “always”, so it keeps working with the screen off.</p></li>
-    </ol>
-  )
+/** This screen can be the phone itself, or the office computer that hands the phone its link. */
+function PhoneSteps({ s, d }: { s: Setup; d: Device }) {
+  const { url, key } = s.phone_share!
+  const here = window.matchMedia('(pointer: coarse)').matches
+  const panel = <SharePanel target={{ id: d.id, key, name: d.vehicle?.name ?? 'This phone' }} />
+  const send = () => navigator.share({ title: 'TraceTruck', text: `Share your location for ${d.vehicle?.name ?? 'your trip'}`, url }).catch(() => null)
+  const link = <div className="flex flex-wrap items-center gap-5">
+    <div className="rounded-lg border border-line bg-white p-3"><QRCodeSVG value={url} size={164} /></div>
+    <div className="min-w-56 flex-1"><ol className="grid list-decimal gap-1.5 pl-5"><li>Scan the code with the phone’s camera and open the link.</li><li>Press “Share this phone’s location”.</li><li>Allow location. The vehicle appears on the map.</li></ol>
+      <p className="mt-3 text-sm text-muted">No app and no login needed. Give the link only to this driver.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Copy text={url} label="Copy link" />{'share' in navigator && <Button tone="plain" small onClick={send}>Send link</Button>}</div></div>
+  </div>
+  return here
+    ? <>{panel}<details className="card p-4"><summary className="font-semibold">Use another phone instead</summary><div className="mt-4">{link}</div></details></>
+    : <><Part n={1} title="Open the link on the phone">{link}</Part><details className="card p-4"><summary className="font-semibold">Share this computer’s location instead</summary><div className="mt-4">{panel}</div></details></>
 }
 
 const Note = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="rounded-xl bg-warn-tint p-4"><strong className="block">{title}</strong><p className="mt-1">{children}</p></div>

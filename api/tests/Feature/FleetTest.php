@@ -288,7 +288,7 @@ class FleetTest extends TestCase
         $this->assertFalse($models->firstWhere(1, 'gt06')[3]);
 
         $phone = $this->postJson('/api/devices', ['model' => 'Phone', 'protocol' => 'osmand', 'identifier' => 'phone-1'])->assertCreated();
-        $phone->assertJsonPath('setup.open', true)->assertJsonPath('setup.phone_link', 'https://gps.example.test?id=phone-1&interval=15')->assertJsonPath('setup.can_test', false);
+        $phone->assertJsonPath('setup.open', true)->assertJsonPath('setup.can_test', false);
         // Only the demo company and the platform admin may send invented positions or open the demo.
         $this->postJson('/api/devices/'.$phone->json('device.id').'/test')->assertNotFound();
         $this->postJson('/api/demo')->assertNotFound();
@@ -302,5 +302,28 @@ class FleetTest extends TestCase
         $this->actingAs($this->fleet('Finder')[1])->getJson('/api/tracker-find?id=359999999999996')->assertOk()->assertJsonPath('found.protocol', 'gt06')->assertJsonPath('found.port', 5023);
         $this->getJson('/api/tracker-find?id=350000000000016')->assertOk()->assertJsonPath('found', null);
         unlink($log);
+    }
+
+    public function test_a_phone_shares_its_position_with_only_its_link(): void
+    {
+        config(['tracetruck.phone_url' => 'https://gps.example.test']);
+        $user = $this->fleet('Phones')[1];
+        $made = $this->actingAs($user)->postJson('/api/devices', ['model' => 'Phone', 'protocol' => 'osmand', 'identifier' => 'phone-abc'])->assertCreated()->json();
+        $id = $made['device']['id'];
+        $path = '/api/phone/'.$id.'/'.$made['setup']['phone_share']['key'];
+        $this->assertSame("https://gps.example.test/phone/$id/".$made['setup']['phone_share']['key'], $made['setup']['phone_share']['url']);
+        \Illuminate\Support\Facades\Auth::logout();
+
+        Http::fake(['*:5055/*' => Http::sequence()->push('')->push('', 500)]);
+        $this->getJson($path)->assertOk()->assertJsonPath('company', 'Phones');
+        $point = ['time' => time(), 'lat' => 44.49, 'lon' => 11.34, 'speed' => 50];
+        $this->postJson($path, ['points' => [['time' => time() + 9999] + $point]])->assertOk()->assertJsonPath('sent', 1);
+        $this->postJson($path, ['points' => [$point, $point, $point]])->assertOk()->assertJsonPath('sent', 1);
+        Http::assertSent(fn ($r) => str_contains($r->url(), ':5055') && $r['id'] === 'phone-abc' && abs($r['speed'] - 27) < 0.1);
+        $this->postJson($path, ['points' => [['lat' => 200] + $point]])->assertUnprocessable();
+
+        $this->getJson("/api/phone/$id/".str_repeat('0', 32))->assertNotFound();
+        $other = $this->fleet('Trackers')[3];
+        $this->postJson('/api/phone/'.$other->id.'/'.\App\Http\Controllers\Api\PhoneController::key($other), ['points' => [$point]])->assertNotFound();
     }
 }

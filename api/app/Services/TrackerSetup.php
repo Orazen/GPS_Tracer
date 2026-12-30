@@ -61,15 +61,12 @@ class TrackerSetup
             'host' => $host,
             'port' => $port,
             'open' => $open,
-            'phone_url' => $protocol === 'osmand' && $host ? ($phone ?: 'http://'.$host.':'.$port) : null,
             // hidden: nothing outside this computer can connect. lan: same Wi-Fi only. public: anywhere.
             'reach' => ! $host ? 'hidden' : ($private ? 'lan' : 'public'),
             'intro' => $template['intro'] ?? null,
             'steps' => array_map(fn ($s) => ['label' => $s[0], 'text' => strtr($s[1], $values)], $template['steps'] ?? []),
             'alternative' => $template['alternative'] ?? null,
             'source' => $template['source'] ?? null,
-            // The Traccar Client app reads this from a QR code and fills in its own settings.
-            'phone_link' => $protocol === 'osmand' && $host ? ($phone ?: 'http://'.$host.':'.$port).'?id='.rawurlencode($identifier).'&interval=15' : null,
             'can_test' => config('tracetruck.demo') && in_array($protocol, self::SIMULATED, true),
         ];
     }

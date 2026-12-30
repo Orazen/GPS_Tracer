@@ -7,7 +7,7 @@ export const KINDS: Record<Kind, { name: string; about: string; examples: string
   obd: { name: 'Plugs into the OBD socket', about: 'No wiring. Done in a minute, easy to move.', examples: ['Teltonika FMC003', 'Teltonika FMB003', 'Queclink GV500'] },
   battery: { name: 'Battery or magnet', about: 'No wires at all. For trailers, containers and machines.', examples: ['Teltonika TAT100', 'Teltonika TAT140', 'Teltonika TMT250', 'Queclink GL300'] },
   camera: { name: 'Dashcam with GPS', about: 'Only its position comes in here, not the video.', examples: ['Jimi IoT JC400'] },
-  phone: { name: 'A phone', about: 'Free app for Android and iPhone. Try everything today.', examples: [] },
+  phone: { name: 'A phone', about: 'Works in TraceTruck itself, on Android and iPhone. Try it today.', examples: [] },
 }
 
 /** Best guess from the model name. Anything unknown is drawn as a small wired box, the most common kind. */

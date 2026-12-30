@@ -99,6 +99,11 @@ class DeviceController extends Controller
     {
         $setup = TrackerSetup::build($device->protocol, $device->port, $device->identifier, $device->apn);
 
+        if ($device->protocol === 'osmand') {
+            $key = PhoneController::key($device);
+            $setup['phone_share'] = ['url' => rtrim(config('tracetruck.phone_url') ?: request()->getSchemeAndHttpHost(), '/').'/phone/'.$device->id.'/'.$key, 'key' => $key];
+        }
+
         return ['device' => $device->fresh('vehicle:id,name,plate'), 'setup' => ['can_test' => $setup['can_test'] && $this->mayTest()] + $setup];
     }
 

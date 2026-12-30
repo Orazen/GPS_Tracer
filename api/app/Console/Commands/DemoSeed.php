@@ -32,7 +32,7 @@ class DemoSeed extends Command
         ['Truck 03', 'FZ 730 MN', 'truck', 'Volvo FH', 'Ahmed Demo', 'Jimi IoT JM-VL03', 'gt06', 5023, '350000000000032', 30.0],
         ['Van 04', 'GK 256 PA', 'van', 'Fiat Ducato', 'Sara Demo', 'Sinotrack ST-901', 'h02', 5013, '3500000004', 10.5],
         ['Van 05', 'GB 904 ZC', 'van', 'Ford Transit', 'Luca Demo', 'Teltonika FMC003', 'teltonika', 5027, '350000000000057', 9.8],
-        ['Truck 06', 'FX 617 DV', 'truck', 'DAF XF', null, 'Traccar Client', 'osmand', 5055, 'demo-phone-06', 31.0],
+        ['Truck 06', 'FX 617 DV', 'truck', 'DAF XF', null, 'Phone', 'osmand', 5055, 'demo-phone-06', 31.0],
     ];
 
     /** Invented personal details, only for demo drivers that have none. */
