@@ -5,6 +5,7 @@
 name: gpstracer-fleet
 
 # Written out in full on purpose: Dokploy rewrites this file and shared YAML blocks do not survive that.
+# The four app services build the same image under their own names, because parallel builds of one name collide.
 
 services:
   db:
@@ -31,7 +32,6 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile
-    image: tracetruck:local
     command: [prepare]
     restart: "no"
     depends_on:
@@ -118,7 +118,6 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile
-    image: tracetruck:local
     restart: unless-stopped
     command: [web]
     depends_on:
@@ -156,7 +155,6 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile
-    image: tracetruck:local
     restart: unless-stopped
     command: [worker]
     depends_on:
@@ -192,7 +190,6 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile
-    image: tracetruck:local
     command: [backup]
     restart: unless-stopped
     depends_on:
